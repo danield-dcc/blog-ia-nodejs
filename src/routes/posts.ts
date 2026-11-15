@@ -1,8 +1,10 @@
+import { apiKeyMatches, bearerToken } from "../auth/api-key.ts";
 import { pool } from "../db/pool.ts";
 import {
   approvePost,
   findPostById,
   insertPost,
+  listAllPosts,
   listAllPublishedAndApprovedPosts,
   rejectPost,
 } from "../db/posts.ts";
@@ -11,9 +13,25 @@ import { generateBlogPost } from "../mastra/index.ts";
 import { createDraftPost } from "../services/create-draft-post.ts";
 
 export function registerPostRoutes(app: App) {
-  app.get("/posts", async (_request, response) => {
+  app.get("/posts", async (request, response) => {
     try {
-      const posts = await listAllPublishedAndApprovedPosts(pool);
+      const url = new URL(request.url ?? "/", "http://localhost");
+      const includeAll = url.searchParams.get("include") === "all";
+
+      if (includeAll) {
+        const header = request.headers.authorization;
+        const token = bearerToken(typeof header === "string" ? header : undefined);
+        if (!token || !apiKeyMatches(token, process.env.API_KEY)) {
+          response.writeHead(403, { "Content-Type": "application/json" });
+          response.end(JSON.stringify({ message: "Forbidden" }));
+          return;
+        }
+      }
+
+      //Se a API key for valida retorna todos os posts
+      const posts = includeAll
+        ? await listAllPosts(pool)
+        : await listAllPublishedAndApprovedPosts(pool);
       response.writeHead(200, { "Content-Type": "application/json" });
       response.end(JSON.stringify({ data: posts }));
     } catch {

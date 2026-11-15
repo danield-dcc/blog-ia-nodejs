@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { approvePost, insertPost, listAllPublishedAndApprovedPosts, rejectPost } from "./posts.ts";
+import {
+  approvePost,
+  insertPost,
+  listAllPosts,
+  listAllPublishedAndApprovedPosts,
+  rejectPost,
+} from "./posts.ts";
 import type { DraftPost } from "../services/create-draft-post.ts";
 
 const draft: DraftPost = {
@@ -112,6 +118,45 @@ test("listAllPublishedAndApprovedPosts converte published_at Date para ISO strin
   assert.equal(post?.published_at, "2026-11-08T16:00:00.000Z");
   assert.equal(post?.approved_at, null);
   assert.equal(post?.rejected_at, null);
+});
+
+test("listAllPosts seleciona todos os posts sem filtro e mapeia Date para ISO", async () => {
+  const createdAt = new Date("2026-11-08T15:00:00.000Z");
+  const publishedAt = new Date("2026-11-08T16:00:00.000Z");
+  const pool = {
+    async query(text: string, values?: unknown[]) {
+      assert.match(
+        text,
+        /SELECT id, title, content, created_at, published_at, approved_at, rejected_at/i,
+      );
+      assert.doesNotMatch(text, /WHERE/i);
+      assert.match(text, /ORDER BY created_at DESC/i);
+      assert.equal(values, undefined);
+      return {
+        rows: [
+          {
+            id: "abc123",
+            title: "Como usar TypeScript",
+            content: "# Como usar TypeScript\n\nUm guia prático.",
+            created_at: createdAt,
+            published_at: publishedAt,
+            approved_at: publishedAt,
+            rejected_at: null,
+          },
+        ],
+      };
+    },
+  };
+
+  const posts = await listAllPosts(pool);
+
+  assert.deepEqual(posts, [
+    {
+      ...draft,
+      published_at: "2026-11-08T16:00:00.000Z",
+      approved_at: "2026-11-08T16:00:00.000Z",
+    },
+  ]);
 });
 
 test("approvePost grava o mesmo instante em approved_at e published_at", async () => {

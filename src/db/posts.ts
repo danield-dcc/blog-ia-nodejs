@@ -48,6 +48,18 @@ function mapRow(row: PostRow): Post {
   };
 }
 
+export async function listAllPosts(db: Queryable): Promise<Post[]> {
+  const result = await db.query(
+    `SELECT id, title, content, created_at, published_at, approved_at, rejected_at
+FROM posts
+ORDER BY created_at DESC`,
+  );
+
+  if (!result.rows[0]) return [] as unknown as Post[];
+
+  return (result.rows as PostRow[]).map(mapRow);
+}
+
 export async function listAllPublishedAndApprovedPosts(db: Queryable): Promise<Post[]> {
   const result = await db.query(
     `SELECT id, title, content, created_at, published_at, approved_at, rejected_at
@@ -61,13 +73,19 @@ ORDER BY created_at DESC`,
   return (result.rows as PostRow[]).map(mapRow);
 }
 
-export async function findPostById(db: Queryable, id: string): Promise<Post> {
+export async function findPostById(db: Queryable, id: string): Promise<Post | null> {
   const result = await db.query(
     `SELECT id, title, content, created_at, published_at, approved_at, rejected_at
 FROM posts
-WHERE id = $1`,
+WHERE id = $1
+AND published_at <= NOW()
+AND approved_at IS NOT NULL
+AND rejected_at IS NULL
+`,
     [id],
   );
+  const row = result.rows[0] as PostRow | undefined;
+  if (!row) return null;
 
   return mapRow(result.rows[0] as PostRow);
 }
