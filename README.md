@@ -212,7 +212,10 @@ A migration `001` cria `posts` (`id`, `title`, `content`, `created_at`, `publish
 ## Testes, lint e formato
 
 ```bash
-npm test                 # node --test src/**/*.test.ts
+npm test                 # unitário + integração, sem Docker
+npm run test:unit        # funções, SQL falso e roteador
+npm run test:integration # rotas HTTP com banco e gerador falsos
+npm run test:e2e         # supertest contra o Postgres; exige infra:up e db:migrate
 npm run lint             # oxlint
 npm run lint:fix
 npm run fmt              # oxfmt
@@ -222,7 +225,7 @@ npx tsc                  # checagem de tipos, sem emitir arquivo
 
 Um arquivo: `node --test src/db/posts.test.ts`. Um teste: acrescente `--test-name-pattern="<regex>"`.
 
-Os testes de banco usam um `Queryable` falso e não precisam de Postgres. Os testes HTTP sobem o app numa porta efêmera. O LLM não é chamado nos testes.
+Os testes de banco usam um `Queryable` falso e não precisam de Postgres. A integração sobe o app numa porta efêmera com banco e gerador injetados. O E2E usa supertest, o Postgres de `.env.local` e um gerador fixo. O LLM não é chamado nos testes. Cada caso de E2E apaga só o post que criou.
 
 O lefthook, instalado no `npm install` via `prepare`, roda oxfmt e oxlint no pre-commit e o commitlint (Conventional Commits) no commit-msg. O assunto dos commits do repositório está em português, no formato `feat: <descrição>`.
 

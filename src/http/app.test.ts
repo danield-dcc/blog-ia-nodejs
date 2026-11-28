@@ -94,6 +94,19 @@ test("prefere o segmento estático quando ele disputa com um path param", async 
   });
 });
 
+test("responde 500 quando o handler lança antes de enviar headers", async () => {
+  const app = createApp();
+  app.get("/posts", () => {
+    throw new Error("falha no handler");
+  });
+
+  await withServer(app, async (port) => {
+    const result = await request(port, "GET", "/posts");
+    assert.equal(result.status, 500);
+    assert.deepEqual(JSON.parse(result.body), { message: "Internal Server Error" });
+  });
+});
+
 test("entrega o path param para o handler da rota", async () => {
   const app = createApp();
 

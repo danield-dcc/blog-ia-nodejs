@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   approvePost,
+  findPostById,
   insertPost,
   listAllPosts,
   listAllPublishedAndApprovedPosts,
@@ -157,6 +158,69 @@ test("listAllPosts seleciona todos os posts sem filtro e mapeia Date para ISO", 
       approved_at: "2026-11-08T16:00:00.000Z",
     },
   ]);
+});
+
+test("listAllPosts devolve lista vazia quando não há linhas", async () => {
+  const pool = {
+    async query() {
+      return { rows: [] };
+    },
+  };
+
+  const posts = await listAllPosts(pool);
+
+  assert.deepEqual(posts, []);
+});
+
+test("findPostById busca pelo id com o filtro público e mapeia Date para ISO", async () => {
+  const calls: Array<{ text: string; values?: unknown[] }> = [];
+  const createdAt = new Date("2026-11-08T15:00:00.000Z");
+  const publishedAt = new Date("2026-11-14T15:00:00.000Z");
+
+  const pool = {
+    async query(text: string, values?: unknown[]) {
+      calls.push({ text, values });
+      return {
+        rows: [
+          {
+            id: draft.id,
+            title: draft.title,
+            content: draft.content,
+            created_at: createdAt,
+            published_at: publishedAt,
+            approved_at: publishedAt,
+            rejected_at: null,
+          },
+        ],
+      };
+    },
+  };
+
+  const result = await findPostById(pool, draft.id);
+
+  assert.equal(calls.length, 1);
+  assert.match(calls[0]!.text, /WHERE id = \$1/i);
+  assert.match(calls[0]!.text, /published_at <= NOW\(\)/i);
+  assert.match(calls[0]!.text, /approved_at IS NOT NULL/i);
+  assert.match(calls[0]!.text, /rejected_at IS NULL/i);
+  assert.deepEqual(calls[0]!.values, [draft.id]);
+  assert.deepEqual(result, {
+    ...draft,
+    published_at: publishedAt.toISOString(),
+    approved_at: publishedAt.toISOString(),
+  });
+});
+
+test("findPostById devolve null quando o post não existe", async () => {
+  const pool = {
+    async query() {
+      return { rows: [] };
+    },
+  };
+
+  const result = await findPostById(pool, "missing");
+
+  assert.equal(result, null);
 });
 
 test("approvePost grava o mesmo instante em approved_at e published_at", async () => {

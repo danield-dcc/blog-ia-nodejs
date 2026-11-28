@@ -96,7 +96,14 @@ export function createApp() {
     }
   }
 
+  function callback() {
+    return (request: IncomingMessage, response: ServerResponse) => {
+      void handle(request, response);
+    };
+  }
+
   return {
+    callback,
     route,
     get(path: string, handler: AppHandler) {
       route("GET", path, handler);
