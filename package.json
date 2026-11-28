@@ -8,6 +8,7 @@
   "type": "module",
   "scripts": {
     "dev": "node --env-file=.env.local --watch src/index.ts",
+    "build": "docker build -t blog-ia-nodejs:1.0.0 -t blog-ia-nodejs:latest .",
     "lint": "oxlint .",
     "lint:fix": "oxlint --fix .",
     "fmt": "oxfmt .",
